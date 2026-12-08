@@ -26,7 +26,7 @@ router.post("/", (req, res) => {
     [data.project_id, data.freelancer_id, data.proposal, data.proposed_budget],
     (err, result) => {
       if (err) {
-        res.send(err.message);
+        res.status(400).send(err.message);
       } else {
         res.send("Application added successfully!");
       }
