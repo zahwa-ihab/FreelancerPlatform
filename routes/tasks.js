@@ -26,24 +26,41 @@ router.post("/", (req, res) => {
     req.body.due_date,
   );
 
-  const sql =
-    "INSERT INTO tasks (project_id, assigned_to, title, description, status, due_date) VALUES (?, ?, ?, ?, ?, ?)";
-
+  // Check if project exists
   db.query(
-    sql,
-    [
-      data.project_id,
-      data.assigned_to,
-      data.title,
-      data.description,
-      data.status,
-      data.due_date,
-    ],
+    "SELECT * FROM projects WHERE project_id = ?",
+    [data.project_id],
     (err, result) => {
       if (err) {
-        res.send(err.message);
+        res.status(400).send(err.message);
+      } else if (result.length === 0) {
+        res
+          .status(400)
+          .send(
+            "The project ID you entered does not exist. Please enter a valid project ID.",
+          );
       } else {
-        res.send("Task added successfully!");
+        const sql =
+          "INSERT INTO tasks (project_id, assigned_to, title, description, status, due_date) VALUES (?, ?, ?, ?, ?, ?)";
+
+        db.query(
+          sql,
+          [
+            data.project_id,
+            data.assigned_to,
+            data.title,
+            data.description,
+            data.status,
+            data.due_date,
+          ],
+          (err, result) => {
+            if (err) {
+              res.status(400).send(err.message);
+            } else {
+              res.send("Task added successfully!");
+            }
+          },
+        );
       }
     },
   );
@@ -65,10 +82,9 @@ router.put("/:id", (req, res) => {
     ],
     (err, result) => {
       if (err) {
-        res.send(err.message);
+        res.status(400).send(err.message);
       } else {
-        data.task_id = result.insertId;
-        res.json(data.getTaskInfo());
+        res.send("Task updated successfully!");
       }
     },
   );
