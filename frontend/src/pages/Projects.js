@@ -6,6 +6,7 @@ function Projects() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [editingProjectId, setEditingProjectId] = useState(null);
 
   const [newProject, setNewProject] = useState({
     company_id: "",
@@ -14,6 +15,7 @@ function Projects() {
     category: "",
     budget: "",
     deadline: "",
+    status: "",
   });
 
   const handleInputChange = (e) => {
@@ -46,34 +48,98 @@ function Projects() {
     fetchProjects();
   }, []);
 
-  // Handle project form submission
+  // Add or update a project
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    axios
-      .post("http://localhost:8080/projects", newProject)
-      .then((response) => {
-        console.log("Project created:", response.data);
+    if (editingProjectId) {
+      axios
+        .put("http://localhost:8080/projects/" + editingProjectId, newProject)
+        .then(() => {
+          setSuccess("Project updated successfully!");
+          setError("");
+          setEditingProjectId(null);
 
-        setSuccess("Project created successfully!");
-        setError("");
+          setNewProject({
+            company_id: "",
+            title: "",
+            description: "",
+            category: "",
+            budget: "",
+            deadline: "",
+            status: "",
+          });
 
-        setNewProject({
-          company_id: "",
-          title: "",
-          description: "",
-          category: "",
-          budget: "",
-          deadline: "",
+          fetchProjects();
+        })
+        .catch((error) => {
+          console.log(error);
+          setError("Failed to update project.");
+          setSuccess("");
         });
+    } else {
+      axios
+        .post("http://localhost:8080/projects", newProject)
+        .then((response) => {
+          console.log("Project created:", response.data);
 
-        fetchProjects();
-      })
-      .catch((error) => {
-        console.log(error);
-        setError("Failed to create project. Please try again.");
-        setSuccess("");
-      });
+          setSuccess("Project created successfully!");
+          setError("");
+
+          setNewProject({
+            company_id: "",
+            title: "",
+            description: "",
+            category: "",
+            budget: "",
+            deadline: "",
+            status: "",
+          });
+
+          fetchProjects();
+        })
+        .catch((error) => {
+          console.log(error);
+          setError("Failed to create project. Please try again.");
+          setSuccess("");
+        });
+    }
+  };
+
+  // Edit a project
+  const handleEdit = (project) => {
+    setEditingProjectId(project.project_id);
+
+    setNewProject({
+      company_id: project.company_id,
+      title: project.title || "",
+      description: project.description || "",
+      category: project.category || "",
+      budget: project.budget || "",
+      deadline: project.deadline ? String(project.deadline).slice(0, 10) : "",
+      status: project.status || "",
+    });
+
+    setSuccess("");
+    setError("");
+  };
+
+  // Delete a project
+  const handleDelete = (projectId) => {
+    if (window.confirm("Are you sure you want to delete this project?")) {
+      axios
+        .delete("http://localhost:8080/projects/" + projectId)
+        .then(() => {
+          setSuccess("Project deleted successfully!");
+          setError("");
+          fetchProjects();
+        })
+        .catch((error) => {
+          console.log(error);
+          setError("Failed to delete project.");
+          setSuccess("");
+        });
+    }
   };
 
   return (
@@ -82,7 +148,7 @@ function Projects() {
       <p>Explore projects and find your next opportunity.</p>
 
       <div className="create-project">
-        <h2>Create a New Project</h2>
+        <h2>{editingProjectId ? "Update Project" : "Create a New Project"}</h2>
 
         <form onSubmit={handleSubmit}>
           <input
@@ -137,7 +203,24 @@ function Projects() {
             required
           />
 
-          <button type="submit">Create Project</button>
+          {editingProjectId && (
+            <select
+              name="status"
+              value={newProject.status}
+              onChange={handleInputChange}
+              required
+            >
+              <option value="">Select Project Status</option>
+              <option value="open">Open</option>
+              <option value="in progress">In Progress</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          )}
+
+          <button type="submit">
+            {editingProjectId ? "Update Project" : "Create Project"}
+          </button>
         </form>
 
         {success && <p>{success}</p>}
@@ -158,6 +241,12 @@ function Projects() {
               <p className="project-status">
                 Status: {project.status || "Not specified"}
               </p>
+
+              <button onClick={() => handleEdit(project)}>Edit</button>
+
+              <button onClick={() => handleDelete(project.project_id)}>
+                Delete
+              </button>
             </div>
           ))}
         </div>
